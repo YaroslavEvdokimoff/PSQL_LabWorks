@@ -1,0 +1,4 @@
+SELECT nashabaza.sync_data_step1();
+
+
+SELECT nashabaza.sync_data_step1();

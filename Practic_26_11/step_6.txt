@@ -1,0 +1,8 @@
+SELECT nashabaza.sync_data();
+SELECT nashabaza.sync_data(NULL);
+
+
+SELECT nashabaza.sync_data('2023-08-31');
+
+
+SELECT nashabaza.sync_data('2023-08-31');

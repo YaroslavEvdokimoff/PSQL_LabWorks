@@ -1,0 +1,12 @@
+SELECT nashabaza.sync_data_step2();
+
+
+UPDATE istochnik.tablesource
+SET nvalue = 9.99
+WHERE dtenddate = '2023-09-30' AND vperiodtype = 'm';
+
+
+SELECT nashabaza.sync_data_step2();
+
+
+SELECT * FROM nashabaza.ourtable WHERE dtreportdate = '2023-09-30';

@@ -1,0 +1,45 @@
+CREATE OR REPLACE FUNCTION nashabaza.sync_data_step1()
+RETURNS text
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_last_src_date date;
+    v_last_dst_date date;
+BEGIN
+    SELECT MAX(dtenddate)
+    INTO v_last_src_date
+    FROM istochnik.tablesource
+    WHERE vperiodtype = 'm';
+
+    SELECT MAX(dtreportdate)
+    INTO v_last_dst_date
+    FROM nashabaza.ourtable;
+
+    IF v_last_src_date IS NULL THEN
+        RETURN 'В источнике нет данных';
+    END IF;
+
+    IF v_last_dst_date IS NULL OR v_last_src_date > v_last_dst_date THEN
+        INSERT INTO nashabaza.ourtable (
+            ncanonid,
+            dtreportdate,
+            nterotdelenie,
+            nterpodrazdel,
+            vprocent
+        )
+        SELECT
+            npokazatelid::int,
+            dtenddate,
+            split_part(vterritoryid, '_', 1)::int,
+            split_part(vterritoryid, '_', 2)::int,
+            nvalue::decimal(6,4)
+        FROM istochnik.tablesource
+        WHERE vperiodtype = 'm'
+          AND dtenddate = v_last_src_date;
+
+        RETURN 'Данные изменены';
+    ELSE
+        RETURN 'Данные на последнюю дату отчета синхронизированы';
+    END IF;
+END;
+$$;

@@ -1,0 +1,60 @@
+CREATE OR REPLACE FUNCTION nashabaza.sync_data(p_check_date date DEFAULT NULL)
+RETURNS text
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_target_date date;
+    v_src_sum decimal(32,4);
+    v_dst_sum decimal(32,4);
+BEGIN
+    IF p_check_date IS NULL THEN
+        SELECT MAX(dtenddate)
+        INTO v_target_date
+        FROM istochnik.tablesource
+        WHERE vperiodtype = 'm';
+    ELSE
+        v_target_date := p_check_date;
+    END IF;
+
+    IF v_target_date IS NULL THEN
+        RETURN 'В источнике нет данных';
+    END IF;
+
+    SELECT COALESCE(SUM(nvalue), 0)
+    INTO v_src_sum
+    FROM istochnik.tablesource
+    WHERE vperiodtype = 'm'
+      AND dtenddate = v_target_date;
+
+    SELECT COALESCE(SUM(vprocent), 0)
+    INTO v_dst_sum
+    FROM nashabaza.ourtable
+    WHERE dtreportdate = v_target_date;
+
+    IF v_src_sum <> v_dst_sum THEN
+        DELETE FROM nashabaza.ourtable
+        WHERE dtreportdate = v_target_date;
+
+        INSERT INTO nashabaza.ourtable (
+            ncanonid,
+            dtreportdate,
+            nterotdelenie,
+            nterpodrazdel,
+            vprocent
+        )
+        SELECT
+            npokazatelid::int,
+            dtenddate,
+            split_part(vterritoryid, '_', 1)::int,
+            split_part(vterritoryid, '_', 2)::int,
+            nvalue::decimal(6,4)
+        FROM istochnik.tablesource
+        WHERE vperiodtype = 'm'
+          AND dtenddate = v_target_date;
+
+        RETURN 'Данные изменены';
+    ELSE
+        RETURN 'Данные на последнюю дату отчета синхронизированы';
+    END IF;
+END;
+$$;
